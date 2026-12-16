@@ -4,3 +4,6 @@ bundle.js.map
 .DS_Store
 .idea/
 dist/
+.env
+.env.*
+!.env.example
