@@ -2,12 +2,53 @@ import r from 'request';
 import md5 from 'md5';
 import fs from 'fs';
 import shell from 'shelljs';
-import manifest from './manifest.json' assert { type: 'json'};
 
 const URL = 'https://platform.joinposter.com/api/application.uploadPOSPlatformBundle?format=json';
 const FILENAME = 'bundle.js';
+const ENV_FILE = '.env';
+const REQUIRED_ENV = ['APPLICATION_ID', 'APPLICATION_SECRET'];
+
+const loadEnv = () => {
+  try {
+    process.loadEnvFile(ENV_FILE);
+    return true;
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      throw e;
+    }
+    console.log(`File ${ENV_FILE} not found. Copy .env.example to ${ENV_FILE} and fill in your application credentials.`);
+    return false;
+  }
+};
+
+const findMissingEnv = (env) => REQUIRED_ENV.filter((name) => !env[name]?.trim());
+
+const readManifest = () => {
+  if (!loadEnv()) {
+    return null;
+  }
+
+  const missing = findMissingEnv(process.env);
+
+  if (missing.length) {
+    console.log(`Missing required variables in ${ENV_FILE}: ${missing.join(', ')}`);
+    return null;
+  }
+
+  return {
+    applicationId: process.env.APPLICATION_ID.trim(),
+    applicationSecret: process.env.APPLICATION_SECRET.trim(),
+  };
+};
 
 (function () {
+  const manifest = readManifest();
+
+  if (!manifest) {
+    process.exitCode = 1;
+    return;
+  }
+
   console.log('Started bundle build, you will see a message in a minute...');
 
   if (!shell.exec('yarn build')) {
